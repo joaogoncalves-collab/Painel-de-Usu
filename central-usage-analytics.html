@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDU - Painel de Uso da Central</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #667085;
+      --faint: #98a2b3;
+      --line: #e5e7eb;
+      --paper: #ffffff;
+      --canvas: #f7f8fa;
+      --yellow: #ffc400;
+      --yellow-soft: #fff5cc;
+      --teal: #008c82;
+      --teal-soft: #e9fbf8;
+      --blue: #2e74d6;
+      --blue-soft: #eef5ff;
+      --red: #b42318;
+      --red-soft: #fff0ee;
+      --green: #087443;
+      --green-soft: #edfdf4;
+      --shadow: 0 16px 40px rgba(16, 24, 40, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 196, 0, .12), transparent 28rem),
+        linear-gradient(180deg, #fff 0%, var(--canvas) 58%, #fff 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      height: 64px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand { font-weight: 800; letter-spacing: -.02em; }
+    .topbar small { color: var(--muted); font-weight: 600; }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 24px 42px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 22px;
+      align-items: end;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 52px);
+      letter-spacing: -.05em;
+      line-height: .98;
+    }
+
+    .subtitle {
+      margin: 12px 0 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--paper);
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 0 4px var(--green-soft);
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr auto;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.82);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    select, input {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    select:focus, input:focus { border-color: var(--yellow); box-shadow: 0 0 0 4px var(--yellow-soft); }
+
+    .btn {
+      min-height: 42px;
+      align-self: end;
+      border: 1px solid #e0ae00;
+      border-radius: 8px;
+      background: linear-gradient(180deg, var(--yellow), #f2b900);
+      padding: 0 18px;
+      font-weight: 900;
+      box-shadow: 0 10px 20px rgba(255,196,0,.2);
+    }
+
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi, .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(16,24,40,.055);
+    }
+
+    .kpi {
+      padding: 18px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .kpi strong {
+      font-size: 32px;
+      letter-spacing: -.04em;
+      line-height: 1;
+    }
+
+    .kpi.good { background: linear-gradient(180deg, #fff, var(--green-soft)); }
+    .kpi.warn { background: linear-gradient(180deg, #fff, var(--yellow-soft)); }
+    .kpi.bad { background: linear-gradient(180deg, #fff, var(--red-soft)); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, .9fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stack { display: grid; gap: 18px; }
+
+    .panel-header {
+      min-height: 56px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -.02em;
+    }
+
+    .panel-subtitle {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .panel-body { padding: 18px; }
+
+    .bars { display: grid; gap: 12px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 72px;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bar-label {
+      font-weight: 750;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #f1f3f5;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--yellow));
+    }
+
+    .bar-value {
+      text-align: right;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .theme-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .theme {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: var(--paper);
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .theme.attention {
+      background: var(--yellow-soft);
+      border-color: #f0c200;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .badge {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 5px 8px;
+      background: var(--blue-soft);
+      color: #164a91;
+      font-size: 12px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .badge.bad { background: var(--red-soft); color: var(--red); }
+    .badge.good { background: var(--green-soft); color: var(--green); }
+    .badge.neutral { background: #f2f4f7; color: var(--muted); }
+
+    .question {
+      max-width: 520px;
+      line-height: 1.42;
+      font-weight: 650;
+    }
+
+    .muted { color: var(--muted); }
+
+    .empty {
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: #fff;
+    }
+
+    @media (max-width: 1100px) {
+      .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .btn { align-self: stretch; }
+      .grid-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 0 16px; }
+      .topbar small { display: none; }
+      .shell { padding: 22px 14px 34px; }
+      .hero { grid-template-columns: 1fr; }
+      .filters, .grid-kpis { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; gap: 7px; }
+      th:nth-child(3), td:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SDU</div>
+    <small>Painel de análise das interações com a Central de Dados</small>
+    <div class="status-pill"><span class="dot"></span><span id="statusText">Pronto</span></div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <h1>Uso da Central de Dados</h1>
+        <p class="subtitle">Acompanhe perguntas feitas pelos usuários, rotas acionadas, temas mais buscados, falhas de cobertura e oportunidades para evoluir a inteligência da Central.</p>
+      </div>
+      <div class="status-pill" id="generatedAt">Aguardando atualização</div>
+    </section>
+
+    <section class="filters">
+      <div class="field">
+        <label for="days">Período</label>
+        <select id="days">
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="365">Últimos 365 dias</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="toolkit">Toolkit</label>
+        <input id="toolkit" placeholder="Todos" />
+      </div>
+      <div class="field">
+        <label for="intent">Intenção</label>
+        <input id="intent" placeholder="Todas" />
+      </div>
+      <div class="field">
+        <label for="onlyFailures">Visão</label>
+        <select id="onlyFailures">
+          <option value="false" selected>Todas as interações</option>
+          <option value="true">Somente pontos de atenção</option>
+        </select>
+      </div>
+      <button class="btn" id="refreshBtn">Atualizar</button>
+    </section>
+
+    <section class="grid-kpis">
+      <article class="kpi">
+        <span>Interações</span>
+        <strong id="kpiInteractions">0</strong>
+        <small class="muted" id="kpiSessions">0 sessões</small>
+      </article>
+      <article class="kpi good">
+        <span>Taxa de sucesso</span>
+        <strong id="kpiSuccess">0%</strong>
+        <small class="muted" id="kpiWithData">0% com dados</small>
+      </article>
+      <article class="kpi warn">
+        <span>Pontos de atenção</span>
+        <strong id="kpiAttention">0</strong>
+        <small class="muted">sem dado, erro ou sem rota</small>
+      </article>
+      <article class="kpi">
+        <span>Toolkits usados</span>
+        <strong id="kpiToolkits">0</strong>
+        <small class="muted">projetos consultados</small>
+      </article>
+      <article class="kpi">
+        <span>Tempo médio</span>
+        <strong id="kpiTime">0s</strong>
+        <small class="muted">quando registrado</small>
+      </article>
+    </section>
+
+    <section class="layout">
+      <div class="stack">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Intenções mais usadas</h2>
+              <p class="panel-subtitle">Mostra quais caminhos do n8n estão sendo mais acionados.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="bars" id="intentBars"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Perguntas recentes</h2>
+              <p class="panel-subtitle">Amostra operacional para revisão de qualidade.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Quando</th>
+                  <th>Pergunta</th>
+                  <th>Intent</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <aside class="stack">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Nuvem de temas</h2>
+              <p class="panel-subtitle">Agrupamento semântico inicial por rota.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="theme-cloud" id="themeCloud"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Origem das respostas</h2>
+              <p class="panel-subtitle">Dados internos, conhecimento oficial e web.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="bars" id="sourceBars"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Fila de melhorias</h2>
+              <p class="panel-subtitle">Temas com maior número de pontos de atenção.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tema</th>
+                  <th>Total</th>
+                  <th>Exemplo</th>
+                </tr>
+              </thead>
+              <tbody id="improvementRows"></tbody>
+            </table>
+          </div>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = 'https://joaogoncalves.app.n8n.cloud/webhook/central-usage-analytics';
+
+    const sample = {
+      success: true,
+      generated_at: new Date().toISOString(),
+      kpis: {
+        total_interacoes: 184,
+        total_sessoes: 42,
+        total_toolkits: 9,
+        taxa_sucesso: 91.3,
+        taxa_com_dados: 86.4,
+        total_pontos_atencao: 16,
+        tempo_medio_ms: 12840
+      },
+      intents: [
+        { intent: 'project_difficulties', total: 39, percent: 21.2 },
+        { intent: 'level_distribution', total: 31, percent: 16.8 },
+        { intent: 'specific_answers_analysis', total: 25, percent: 13.6 },
+        { intent: 'producer_demographics', total: 19, percent: 10.3 },
+        { intent: 'knowledge_search', total: 17, percent: 9.2 }
+      ],
+      themes: [
+        { theme_macro: 'Desafios', total: 39, percent: 21.2, failures: 2 },
+        { theme_macro: 'Níveis e evolução', total: 36, percent: 19.5, failures: 4 },
+        { theme_macro: 'Respostas específicas', total: 25, percent: 13.6, failures: 1 },
+        { theme_macro: 'Demografia', total: 19, percent: 10.3, failures: 3 },
+        { theme_macro: 'Conhecimento', total: 17, percent: 9.2, failures: 2 },
+        { theme_macro: 'Interações de campo', total: 12, percent: 6.5, failures: 1 }
+      ],
+      source_scopes: [
+        { source_scope: 'internal_data', total: 148 },
+        { source_scope: 'internal_knowledge', total: 21 },
+        { source_scope: 'external_web', total: 15 }
+      ],
+      recent_questions: [
+        { created_at: new Date().toISOString(), toolkit: 'laranja_cocacola', pergunta_original: 'Quais os principais desafios do projeto?', intent: 'project_difficulties', success: true, has_data: true, source_scope: 'internal_data' },
+        { created_at: new Date(Date.now() - 3600000).toISOString(), toolkit: 'cacau_jbs', pergunta_original: 'No nível 2, quantas são mulheres?', intent: 'producer_demographics', success: true, has_data: true, source_scope: 'internal_data' },
+        { created_at: new Date(Date.now() - 7200000).toISOString(), toolkit: 'laranja_cocacola', pergunta_original: 'Quais publicações falam sobre Fruto Resiliente?', intent: 'knowledge_search', success: true, has_data: true, source_scope: 'internal_knowledge' }
+      ],
+      improvement_queue: [
+        { theme_macro: 'Níveis e evolução', intent: 'level_evolution', total_pontos_atencao: 5, exemplo_pergunta: 'Desses que subiram, quais atingiram o nível pela primeira vez?' },
+        { theme_macro: 'Demografia', intent: 'producer_demographics', total_pontos_atencao: 3, exemplo_pergunta: 'Dos produtores em nível 2, quantas são mulheres?' },
+        { theme_macro: 'Conhecimento', intent: 'knowledge_search', total_pontos_atencao: 2, exemplo_pergunta: 'Tem material sobre algodão regenerativo?' }
+      ]
+    };
+
+    const fmt = new Intl.NumberFormat('pt-BR');
+    const pct = (value) => `${Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+    const sec = (ms) => `${(Number(ms || 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}s`;
+    const when = (value) => {
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return '-';
+      return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    };
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char]);
+
+    function setStatus(text) {
+      document.getElementById('statusText').textContent = text;
+    }
+
+    async function loadData() {
+      setStatus('Atualizando');
+      const payload = {
+        days: Number(document.getElementById('days').value),
+        toolkit: document.getElementById('toolkit').value.trim(),
+        intent: document.getElementById('intent').value.trim(),
+        only_failures: document.getElementById('onlyFailures').value === 'true',
+        limit: 100
+      };
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 60000);
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
+        clearTimeout(timer);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const json = await response.json();
+        render(json && json.success !== false ? json : sample);
+        setStatus('Atualizado');
+      } catch (error) {
+        clearTimeout(timer);
+        render(sample);
+        setStatus('Exemplo local');
+      }
+    }
+
+    function render(data) {
+      const k = data.kpis || {};
+      document.getElementById('generatedAt').textContent = data.generated_at ? `Atualizado em ${when(data.generated_at)}` : 'Atualizado';
+      document.getElementById('kpiInteractions').textContent = fmt.format(k.total_interacoes || 0);
+      document.getElementById('kpiSessions').textContent = `${fmt.format(k.total_sessoes || 0)} sessões`;
+      document.getElementById('kpiSuccess').textContent = pct(k.taxa_sucesso);
+      document.getElementById('kpiWithData').textContent = `${pct(k.taxa_com_dados)} com dados`;
+      document.getElementById('kpiAttention').textContent = fmt.format(k.total_pontos_atencao || 0);
+      document.getElementById('kpiToolkits').textContent = fmt.format(k.total_toolkits || 0);
+      document.getElementById('kpiTime').textContent = sec(k.tempo_medio_ms || 0);
+
+      renderBars('intentBars', data.intents || [], 'intent');
+      renderBars('sourceBars', data.source_scopes || [], 'source_scope');
+      renderThemes(data.themes || []);
+      renderRecent(data.recent_questions || []);
+      renderImprovements(data.improvement_queue || []);
+    }
+
+    function renderBars(id, rows, labelKey) {
+      const el = document.getElementById(id);
+      const max = Math.max(...rows.map((row) => Number(row.total || 0)), 1);
+      el.innerHTML = rows.length ? rows.map((row) => {
+        const total = Number(row.total || 0);
+        const width = Math.max(3, (total / max) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-label" title="${esc(row[labelKey])}">${esc(row[labelKey])}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
+            <div class="bar-value">${fmt.format(total)}</div>
+          </div>
+        `;
+      }).join('') : '<div class="empty">Nenhum registro para os filtros atuais.</div>';
+    }
+
+    function renderThemes(rows) {
+      const el = document.getElementById('themeCloud');
+      const max = Math.max(...rows.map((row) => Number(row.total || 0)), 1);
+      el.innerHTML = rows.length ? rows.map((row) => {
+        const total = Number(row.total || 0);
+        const size = 13 + Math.round((total / max) * 18);
+        const attention = Number(row.failures || 0) > 0 ? 'attention' : '';
+        return `<span class="theme ${attention}" style="font-size:${size}px" title="${fmt.format(total)} perguntas">${esc(row.theme_macro)}</span>`;
+      }).join('') : '<div class="empty">Sem temas para exibir.</div>';
+    }
+
+    function renderRecent(rows) {
+      const el = document.getElementById('recentRows');
+      el.innerHTML = rows.length ? rows.slice(0, 12).map((row) => {
+        const ok = row.success && row.has_data;
+        return `
+          <tr>
+            <td class="muted">${when(row.created_at)}</td>
+            <td><div class="question">${esc(row.pergunta_original)}</div><div class="muted">${esc(row.toolkit || '')}</div></td>
+            <td><span class="badge neutral">${esc(row.intent || 'sem_intencao')}</span></td>
+            <td><span class="badge ${ok ? 'good' : 'bad'}">${ok ? 'respondida' : 'atenção'}</span></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="4"><div class="empty">Nenhuma pergunta recente encontrada.</div></td></tr>';
+    }
+
+    function renderImprovements(rows) {
+      const el = document.getElementById('improvementRows');
+      el.innerHTML = rows.length ? rows.map((row) => `
+        <tr>
+          <td><strong>${esc(row.theme_macro)}</strong><div class="muted">${esc(row.intent)}</div></td>
+          <td><span class="badge bad">${fmt.format(row.total_pontos_atencao || 0)}</span></td>
+          <td class="question">${esc(row.exemplo_pergunta || '-')}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="3"><div class="empty">Nenhuma melhoria pendente nos filtros atuais.</div></td></tr>';
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    loadData();
+  </script>
+</body>
+</html>
